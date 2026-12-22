@@ -6,7 +6,7 @@
 /*   By: acamargo <acamargo@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/21 16:06:20 by acamargo          #+#    #+#             */
-/*   Updated: 2026/12/21 22:04:28 by acamargo         ###   ########.fr       */
+/*   Updated: 2026/12/22 19:19:39 by acamargo         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -26,7 +26,7 @@ typedef struct	VoxelGrid
 
 #define IS_POSITIVE(x) x < 0.0f
 
-void	march(int x, int y, int z, t_VoxelGrid& vox_grid, std::vector<std::array<float, 3>>& vertex_pos)
+void	march(int x, int y, int z, const t_VoxelGrid& vox_grid, std::vector<std::array<float, 3>>& vertex_pos)
 {
 	int triangulation_index = 0b0;
 
@@ -76,15 +76,9 @@ float	arithmetic_squence(int n, int N, float min, float max)
 	return min + (float)n * ((max - min) / (float)(N - 1));
 }
 
-void	marching_cubes(const char* name, float (*density_fn)(float x, float y, float z), std::vector<std::array<float, 3>>& vertex_pos)
+void	marching_cubes(const char* name, const t_VoxelGrid& vox_grid)
 {
-	t_VoxelGrid	vox_grid;
-	vox_grid.resolution = 32;
-	vox_grid.umbral = 0;
-	vox_grid.data.resize(vox_grid.resolution * vox_grid.resolution * vox_grid.resolution);
-	vox_grid.min = -1.0f;
-	vox_grid.max = 1.0f;
-	vox_grid.d = ((vox_grid.max - vox_grid.min) / (float)(vox_grid.resolution - 1));
+	/*
 	for (int z = 0; z < vox_grid.resolution; ++z)
 	{
 		for (int y = 0; y < vox_grid.resolution; ++y)
@@ -95,7 +89,8 @@ void	marching_cubes(const char* name, float (*density_fn)(float x, float y, floa
 																				arithmetic_squence(z, vox_grid.resolution, -1.0f, 1.0f));
 		}
 	}
-	
+	*/
+	std::vector<std::array<float, 3>>	vertex_pos;
 	for (int z = 0; z < vox_grid.resolution - 1; ++z)
 	{
 		for (int y = 0; y < vox_grid.resolution - 1; ++y)
@@ -151,10 +146,65 @@ float gyroid_sphere_density(float x, float y, float z)
     return std::min(sphere, 0.25f * gyroid);
 }
 
+template<typename T>
+void	create_3d_points(void* nifit_data, nifti_image* nifti, t_VoxelGrid& vox_grid)
+{
+	T*	data = static_cast<T>(nifit_data);
+	for (std::size_t i = 0; i < (nifti->nbyper / sizeof(T)); ++i)
+	{
+		vox_grid.data.push_back(data[i] * nifti->scl_slope + nifti->scl_inter);
+	}
+
+
+
+}
+
+void	read_nifti_file(t_VoxelGrid& vox_grid, const char* filename)
+{
+	nifti_image*	nifti = nifti_image_read("./CT_AVM.nii", true);
+	switch (nifti->datatype)
+	{
+		case (NIFTI_TYPE_UINT8)
+#define NIFTI_TYPE_UINT8           2
+                                       /*! signed short. */
+#define NIFTI_TYPE_INT16           4
+                                       /*! signed int. */
+#define NIFTI_TYPE_INT32           8
+                                       /*! 32 bit float. */
+#define NIFTI_TYPE_FLOAT32        16
+                                       /*! 64 bit complex = 2 32 bit floats. */
+#define NIFTI_TYPE_COMPLEX64      32
+                                       /*! 64 bit float = double. */
+#define NIFTI_TYPE_FLOAT64        64
+                                       /*! 3 8 bit bytes. */
+#define NIFTI_TYPE_RGB24         128
+                                       /*! signed char. */
+#define NIFTI_TYPE_INT8          256
+                                       /*! unsigned short. */
+#define NIFTI_TYPE_UINT16        512
+                                       /*! unsigned int. */
+#define NIFTI_TYPE_UINT32        768
+                                       /*! signed long long. */
+#define NIFTI_TYPE_INT64        1024
+                                       /*! unsigned long long. */
+#define NIFTI_TYPE_UINT64       1280
+
+	}
+	
+
+	vox_grid.resolution = 32;
+	vox_grid.umbral = 0;
+	vox_grid.data.resize(vox_grid.resolution * vox_grid.resolution * vox_grid.resolution);
+	vox_grid.min = -1.0f;
+	vox_grid.max = 1.0f;
+	vox_grid.d = ((vox_grid.max - vox_grid.min) / (float)(vox_grid.resolution - 1));
+	nifti_image_free(nifti);
+}
+
 
 int	main(void)
 {
 	std::vector<std::array<float, 3>> vertexes;
-	marching_cubes("test.obj", gyroid_sphere_density, vertexes);
+	marching_cubes("test.obj", vox_grid);
 
 }
